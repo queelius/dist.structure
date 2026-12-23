@@ -48,9 +48,9 @@ structures, and Birnbaum importance measures. Because every
 \section{Distribution queries (default methods via component composition)}{
 
 
-\code{\link[algebraic.dist:surv]{algebraic.dist::surv()}}, \code{\link[algebraic.dist:cdf]{algebraic.dist::cdf()}}, \code{\link[algebraic.dist:sampler]{algebraic.dist::sampler()}}. Further base dist methods (\code{mean},
-\code{vcov}, \code{expectation}) inherit from \code{univariate_dist} via numerical
-integration of \code{surv}. Implementors override any default for speed.
+\code{surv}, \code{cdf}, \code{sampler}, \code{density}, \code{inv_cdf}, \code{sup}, \code{mean} and \code{vcov};
+see \link{dist_structure}. \code{hazard} and \code{expectation} follow from these through
+the \code{algebraic.dist} defaults. Implementors override any default for speed.
 }
 
 \section{Reference implementations}{

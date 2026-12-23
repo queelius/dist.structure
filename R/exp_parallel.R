@@ -53,7 +53,10 @@ exp_parallel <- function(rates) {
 surv.exp_parallel <- function(x, ...) {
   rates <- x$rates
   function(t, ...) {
-    vapply(t, function(ti) 1 - prod(stats::pexp(ti, rate = rates)), numeric(1L))
+    # 1 - prod(cdf), kept accurate when every cdf is close to 1.
+    vapply(t, function(ti) {
+      -expm1(sum(stats::pexp(ti, rate = rates, log.p = TRUE)))
+    }, numeric(1L))
   }
 }
 

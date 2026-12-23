@@ -4,6 +4,11 @@
 \alias{surv.dist_structure}
 \alias{cdf.dist_structure}
 \alias{sampler.dist_structure}
+\alias{sup.dist_structure}
+\alias{density.dist_structure}
+\alias{inv_cdf.dist_structure}
+\alias{mean.dist_structure}
+\alias{vcov.dist_structure}
 \alias{dist_structure}
 \title{System survival via reliability composition}
 \usage{
@@ -12,15 +17,27 @@
 \method{cdf}{dist_structure}(x, ...)
 
 \method{sampler}{dist_structure}(x, ...)
+
+\method{sup}{dist_structure}(x)
+
+\method{density}{dist_structure}(x, ...)
+
+\method{inv_cdf}{dist_structure}(x, ...)
+
+\method{mean}{dist_structure}(x, ...)
+
+\method{vcov}{dist_structure}(object, ...)
 }
 \arguments{
 \item{x}{A \link{dist_structure} object.}
 
 \item{...}{Ignored.}
+
+\item{object}{A \link{dist_structure} object.}
 }
 \value{
 This help topic documents the virtual base class together with the
-three distribution-algebra default methods that compose component
+distribution-algebra default methods that compose component
 distributions through the topology:
 \itemize{
 \item \code{\link[=surv.dist_structure]{surv.dist_structure()}} returns a closure \verb{function(t, ...)} that
@@ -31,6 +48,10 @@ to \code{1 - surv(x)(t)}.
 \item \code{\link[=sampler.dist_structure]{sampler.dist_structure()}} returns a closure \verb{function(n, ...)}
 that draws \code{n} independent system lifetimes by sampling each
 component and combining via \code{\link[=system_lifetime]{system_lifetime()}}.
+\item \code{density()} and \code{inv_cdf()} return closures \verb{function(t, log = FALSE, ...)}
+and \verb{function(p, ...)}.
+\item \code{sup()} returns an \code{algebraic.dist::interval}.
+\item \code{mean()} and \code{vcov()} return a number.
 }
 
 Concrete subclasses override any of these for closed-form speed; see
@@ -45,6 +66,9 @@ Returns a closure \verb{function(n, ...)} that draws \code{n} system lifetimes b
 sampling each component independently and applying \code{\link[=system_lifetime]{system_lifetime()}}
 to combine.
 
+The remaining distribution methods are also derived from the components
+and the topology:
+
 \code{dist_structure} is the virtual S3 class for distributions whose random
 variable has internal component structure: coherent reliability
 systems decomposed into components arranged by a structure function.
@@ -54,6 +78,18 @@ subclasses) should include \code{"dist_structure"}, the \code{algebraic.dist}
 ancestor \code{"univariate_dist"}, and \code{"dist"} in its class vector.
 }
 \details{
+\itemize{
+\item \code{sup()}: the interval between the system lifetimes obtained when every
+component sits at the lower, or upper, end of its own support.
+\item \code{density()}: the sum over components of the component density times the
+probability that the component is critical, which is exact.
+\item \code{inv_cdf()}: the time at which \code{surv(x)} crosses \code{1 - p}, found
+numerically.
+\item \code{mean()} and \code{vcov()}: integrals of the survival function between
+quantiles, so the unit of time does not affect their accuracy. They stop
+with an error when the integral diverges.
+}
+
 Concrete implementations provide S3 methods for the generics in this
 package. The minimum required methods are \code{\link[=ncomponents]{ncomponents()}}, \code{\link[=component]{component()}},
 and one of \code{\link[=phi]{phi()}} or \code{\link[=min_paths]{min_paths()}}; every other generic has a default

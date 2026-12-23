@@ -84,3 +84,40 @@ test_that("surv consistent with reliability identity S_sys(t) = R(S(t))", {
     expect_equal(S_sys(ti), expected, tolerance = 1e-10)
   }
 })
+
+
+test_that("mean, variance, density and quantiles hold for a general topology in any unit", {
+  # The bridge lifetime is a mixture of order statistics of iid exponentials,
+  # weighted by its signature, which gives the exact moments.
+  signature <- c(0, 1/5, 3/5, 1/5, 0)
+  os_mean <- cumsum(1 / (5:1))
+  os_var <- cumsum(1 / (5:1)^2)
+  exact_mean <- sum(signature * os_mean)
+  exact_var <- sum(signature * (os_var + os_mean^2)) - exact_mean^2
+
+  for (unit in c(1e-6, 1, 1e6)) {
+    sys <- bridge_dist(iid_exp_components(5, rate = 1 / unit))
+    expect_equal(mean(sys) / unit, exact_mean, tolerance = 1e-6)
+    expect_equal(vcov(sys) / unit^2, exact_var, tolerance = 1e-6)
+
+    p <- c(0.01, 0.5, 0.99)
+    q <- algebraic.dist::inv_cdf(sys)(p)
+    expect_equal(algebraic.dist::cdf(sys)(q), p, tolerance = 1e-8)
+    expect_equal(stats::integrate(density(sys), q[1], q[3])$value, 0.98,
+                 tolerance = 1e-5)
+  }
+})
+
+
+test_that("moments and support follow components that are not lifetimes from zero", {
+  sys <- series_dist(list(algebraic.dist::normal(100, 1),
+                          algebraic.dist::normal(100, 1)))
+  expect_equal(mean(sys), 100 - 1 / sqrt(pi), tolerance = 1e-8)
+  expect_equal(vcov(sys), 1 - 1 / pi, tolerance = 1e-6)
+
+  bounded <- parallel_dist(list(algebraic.dist::uniform_dist(1, 2),
+                                algebraic.dist::uniform_dist(0, 3)))
+  s <- algebraic.dist::sup(bounded)
+  expect_equal(c(algebraic.dist::infimum(s), algebraic.dist::supremum(s)),
+               c(1, 3))
+})

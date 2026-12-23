@@ -128,24 +128,27 @@ test_that("exp_parallel and exp_kofn agree on surv at k = 1", {
   rates <- runif(4, 0.1, 2)
   sys_par <- exp_parallel(rates)
   sys_kofn <- exp_kofn(1L, rates)
-  for (ti in c(0.2, 1, 3)) {
+  # Compared as ratios, so that the far tail (survival below 1e-16) counts.
+  for (ti in c(0.2, 1, 3, 60 / min(rates))) {
     expect_equal(
-      algebraic.dist::surv(sys_par)(ti),
-      algebraic.dist::surv(sys_kofn)(ti),
-      tolerance = 1e-10
+      algebraic.dist::surv(sys_par)(ti) / algebraic.dist::surv(sys_kofn)(ti),
+      1, tolerance = 1e-10
     )
   }
 })
 
 
-test_that("density.exp_kofn integrates to 1", {
-  for (params in list(list(k = 2L, rates = c(1, 1, 1)),
-                      list(k = 1L, rates = c(0.5, 1)),
-                      list(k = 3L, rates = c(0.5, 1, 2, 0.7)))) {
-    sys <- exp_kofn(params$k, params$rates)
-    f <- density(sys)
-    integral <- stats::integrate(f, 0, Inf, rel.tol = 1e-8)$value
-    expect_equal(integral, 1, tolerance = 1e-4)
+test_that("k-out-of-n densities integrate to the cdf for every k and m", {
+  shapes <- c(2, 0.7, 1.5, 3)
+  scales <- c(1, 2, 1.5, 0.8)
+  for (m in 1:4) for (k in seq_len(m)) {
+    idx <- seq_len(m)
+    for (sys in list(exp_kofn(k, 1 / scales[idx]),
+                     wei_kofn(k, shapes[idx], scales[idx]))) {
+      F1 <- stats::integrate(density(sys), 0, 1, rel.tol = 1e-8)$value
+      expect_equal(F1, algebraic.dist::cdf(sys)(1), tolerance = 1e-6,
+                   info = paste(class(sys)[1], "k =", k, "m =", m))
+    }
   }
 })
 
@@ -184,19 +187,6 @@ test_that("density.exp_kofn at k = 1 matches max-of-iid density", {
   for (t0 in c(0.5, 1, 2)) {
     expected <- 3 * (1 - exp(-t0))^2 * exp(-t0)
     expect_equal(f(t0), expected, tolerance = 1e-10)
-  }
-})
-
-
-test_that("density.wei_kofn integrates to 1", {
-  for (params in list(list(k = 2L, shapes = c(1.5, 2, 2.5),
-                            scales = c(1, 2, 3)),
-                       list(k = 1L, shapes = c(2, 2),
-                            scales = c(1, 2)))) {
-    sys <- wei_kofn(params$k, params$shapes, params$scales)
-    f <- density(sys)
-    integral <- stats::integrate(f, 0, Inf, rel.tol = 1e-8)$value
-    expect_equal(integral, 1, tolerance = 1e-4)
   }
 })
 

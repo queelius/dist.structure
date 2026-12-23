@@ -102,3 +102,14 @@ test_that("importance measures handle bridge without error", {
     expect_true(is.finite(vf) && vf >= 0 && vf <= 1)
   }
 })
+
+
+test_that("importance measures stay correct for very reliable systems", {
+  # At t = 1e-9 the bridge fails with probability about 2e-18, almost always
+  # through the cut {1, 2} or the cut {4, 5}, each half of the time.
+  sys <- bridge_dist(iid_exp_components(5))
+  for (importance in list(criticality_importance, vesely_fussell_importance)) {
+    values <- vapply(1:5, function(j) importance(sys, j, 1e-9), numeric(1))
+    expect_equal(values, c(0.5, 0.5, 0, 0.5, 0.5), tolerance = 1e-6)
+  }
+})

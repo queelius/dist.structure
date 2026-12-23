@@ -142,8 +142,8 @@ class(sys_k)
 
 ## Density and hazard
 
-`density` and `hazard` have specialized implementations only where
-efficient formulas exist:
+`density` and `hazard` have specialized implementations where efficient
+formulas exist:
 
 ```{r}
 # Density of exp_series: dexp at the aggregate rate.
@@ -152,10 +152,25 @@ f(1)
 dexp(1, rate = 1.0)
 ```
 
-For general `coherent_dist` objects, `density` is typically computed
-via `-d/dt surv(t)` numerically. If you need `density` on a system
-where it matters for performance, register a specialized method or use
-a specialization that ships one.
+Every other system uses the default, which adds up each component's
+density times the probability that the component is critical. This is
+exact, but it enumerates up to `2^(m - 1)` states per component, so
+register a specialized method if you need `density` on a large system.
+
+## Mean, variance and quantiles
+
+`mean`, `vcov` and `inv_cdf` also work on every system. Unless a class has
+a closed form, they are computed numerically from the survival function:
+
+```{r}
+bridge <- bridge_dist(replicate(5, exponential(1), simplify = FALSE))
+mean(bridge)
+vcov(bridge)
+inv_cdf(bridge)(c(0.1, 0.5, 0.9))
+```
+
+`mean` and `vcov` stop with an error when the integral diverges, as it
+does for a component whose lifetime has no finite mean.
 
 ## The `dist.structure` + `algebraic.dist` stack
 
