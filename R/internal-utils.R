@@ -32,6 +32,16 @@ minimize_sets <- function(sets) {
 }
 
 
+# Survival function of a component. The discrete distributions in
+# algebraic.dist have a cdf() method but no surv() method.
+component_survival <- function(d) {
+  tryCatch(algebraic.dist::surv(d), error = function(e) {
+    F_d <- algebraic.dist::cdf(d)
+    function(t, ...) 1 - F_d(t, ...)
+  })
+}
+
+
 # Aggregate survival for a k-of-m system given the per-component survival
 # probabilities at a single time point. Computes P(at least k of m
 # components are alive), summing over all subsets A with |A| >= k of

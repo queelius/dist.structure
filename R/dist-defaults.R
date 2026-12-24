@@ -74,7 +74,12 @@ sampler.dist_structure <- function(x, ...) {
 #'   numerically.
 #' - `mean()` and `vcov()`: integrals of the survival function between
 #'   quantiles, so the unit of time does not affect their accuracy. They stop
-#'   with an error when the integral diverges.
+#'   with an error when the mean or the variance is infinite. That is judged from
+#'   how fast the survival function of each component falls far in its tail. For
+#'   example, two components whose survival falls like `1 / t^2` have an infinite
+#'   variance in parallel and a finite one in series. For some very heavy tails
+#'   the mean or variance is finite but the integral cannot be computed, and that
+#'   is an error too.
 #'
 #' @rdname dist_structure
 #' @importFrom algebraic.dist sup
@@ -185,6 +190,74 @@ tail_integrals <- function(x, center, quantiles, weight) {
 }
 
 
+# Internal: the power a for which a tail probability falls like d^-a far out, or
+# Inf if it falls faster than any power that matters here. `tail_prob(d)` is the
+# probability beyond the distance d, and `spread` sets the scale.
+tail_index <- function(tail_prob, spread) {
+  d <- spread * 10^c(seq(2, 20, by = 2), seq(28, 300, by = 8))
+  d <- d[is.finite(d)]
+  p <- vapply(d, function(di) {
+    tryCatch(suppressWarnings(as.numeric(tail_prob(di))),
+             error = function(e) NA_real_)
+  }, numeric(1L))
+  # A numerical survival function can fail this far out. Stop at the first sign.
+  falling <- cumprod(!is.na(p) & p <= c(1, p[-length(p)])) == 1
+  d <- d[falling]
+  p <- p[falling]
+  # A survival computed as 1 - cdf has rounding error of about 1e-16, and
+  # numbers below 1e-300 lose digits.
+  exact <- which(p > 1e-13 | (p > 1e-300 & p < 1e-17))
+  if (length(exact) < 2L) return(Inf)
+  last <- exact[length(exact)]
+  previous <- exact[length(exact) - 1L]
+  slope <- log(p[previous] / p[last]) / log(d[last] / d[previous])
+  # A light tail can drop to 0 between two distances, so the slope before the
+  # drop says little. The drop itself then gives a lower bound.
+  zero <- which(p == 0)
+  drop <- if (length(zero) == 0L) {
+    -Inf
+  } else {
+    log(p[last] / 1e-16) / log(d[zero[1L]] / d[last])
+  }
+  max(slope, drop)
+}
+
+
+# Internal: stop unless E|T|^order is finite. The system outlasts t if all
+# components of some minimal path do, so its tail falls as fast as that of the
+# slowest path, and along a path the indices of the components add up. On the
+# left the same holds for minimal cuts.
+require_finite_moment <- function(x, order, center, spread) {
+  components <- lapply(seq_len(ncomponents(x)), function(j) {
+    component_survival(component(x, j))
+  })
+  slowest <- function(sets, tail_of) {
+    index <- vapply(components, function(S) tail_index(tail_of(S), spread),
+                    numeric(1L))
+    min(vapply(sets, function(set) sum(index[set]), numeric(1L)))
+  }
+  support <- algebraic.dist::sup(x)
+  if (is.infinite(algebraic.dist::supremum(support))) {
+    stop_if_infinite(slowest(min_paths(x), function(S) function(d) S(center + d)),
+                     order)
+  }
+  if (is.infinite(algebraic.dist::infimum(support))) {
+    stop_if_infinite(slowest(min_cuts(x), function(S) function(d) 1 - S(center - d)),
+                     order)
+  }
+}
+
+
+# Internal: a tail that falls like d^-index has moments of lower order only.
+stop_if_infinite <- function(index, order) {
+  if (index <= order + 1e-6) {
+    stop("The ", c("mean", "variance")[order], " of this system is infinite or ",
+         "undefined, because its distribution has too heavy a tail.",
+         call. = FALSE)
+  }
+}
+
+
 # Break points between which the survival function is integrated.
 bulk_quantiles <- function(x) {
   algebraic.dist::inv_cdf(x)(c(0.001, 0.05, 0.5, 0.95, 0.999))
@@ -195,6 +268,7 @@ bulk_quantiles <- function(x) {
 #' @export
 mean.dist_structure <- function(x, ...) {
   q <- bulk_quantiles(x)
+  require_finite_moment(x, 1, q[3L], diff(range(q)))
   sides <- tail_integrals(x, q[3L], q, function(d) 1)
   q[3L] + sides[["above"]] - sides[["below"]]
 }
@@ -205,6 +279,7 @@ mean.dist_structure <- function(x, ...) {
 #' @importFrom stats vcov
 #' @export
 vcov.dist_structure <- function(object, ...) {
-  sum(tail_integrals(object, mean(object), bulk_quantiles(object),
-                     function(d) 2 * d))
+  q <- bulk_quantiles(object)
+  require_finite_moment(object, 2, q[3L], diff(range(q)))
+  sum(tail_integrals(object, mean(object), q, function(d) 2 * d))
 }

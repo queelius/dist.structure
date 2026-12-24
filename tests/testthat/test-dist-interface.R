@@ -121,3 +121,34 @@ test_that("moments and support follow components that are not lifetimes from zer
   expect_equal(c(algebraic.dist::infimum(s), algebraic.dist::supremum(s)),
                c(1, 3))
 })
+
+
+test_that("moments of heavy-tailed systems are exact when finite and an error when not", {
+  # k-th moment of the shorter-lived of n log-logistic components, scale 1
+  shortest <- function(shape, k, n) (k / shape) * beta(k / shape, n - k / shape)
+  longest <- function(shape, k) 2 * shortest(shape, k, 1) - shortest(shape, k, 2)
+  pair <- function(shape) list(loglogistic(shape), loglogistic(shape))
+  # The same parallel pair with and without its own surv() method
+  any_of <- function(shape) coherent_dist(min_paths = list(1L, 2L), components = pair(shape))
+
+  # In parallel the tail is that of one component, in series its square.
+  for (parallel in list(function(b) parallel_dist(pair(b)), any_of)) {
+    expect_equal(mean(parallel(1.01)), longest(1.01, 1), tolerance = 1e-6)
+    expect_equal(vcov(parallel(2.01)), longest(2.01, 2) - longest(2.01, 1)^2,
+                 tolerance = 1e-6)
+    for (shape in c(0.99, 1)) expect_error(mean(parallel(shape)))
+    for (shape in c(1.99, 2)) expect_error(vcov(parallel(shape)))
+  }
+  series <- function(b) series_dist(pair(b))
+  expect_equal(mean(series(0.505)), shortest(0.505, 1, 2), tolerance = 1e-6)
+  expect_equal(vcov(series(1.01)), shortest(1.01, 2, 2) - shortest(1.01, 1, 2)^2,
+               tolerance = 1e-6)
+  for (shape in c(0.495, 0.5)) expect_error(mean(series(shape)))
+  for (shape in c(0.99, 1)) expect_error(vcov(series(shape)))
+
+  # Light tails that vanish between two distances are not heavy
+  far_apart <- parallel_dist(list(algebraic.dist::exponential(1),
+                                  algebraic.dist::exponential(1e-3)))
+  expect_equal(vcov(far_apart), 2 + 2e6 - 2 / 1.001^2 - mean(far_apart)^2,
+               tolerance = 1e-6)
+})

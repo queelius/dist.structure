@@ -87,7 +87,12 @@ probability that the component is critical, which is exact.
 numerically.
 \item \code{mean()} and \code{vcov()}: integrals of the survival function between
 quantiles, so the unit of time does not affect their accuracy. They stop
-with an error when the integral diverges.
+with an error when the mean or the variance is infinite. That is judged from
+how fast the survival function of each component falls far in its tail. For
+example, two components whose survival falls like \code{1 / t^2} have an infinite
+variance in parallel and a finite one in series. For some very heavy tails
+the mean or variance is finite but the integral cannot be computed, and that
+is an error too.
 }
 
 Concrete implementations provide S3 methods for the generics in this

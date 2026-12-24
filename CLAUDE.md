@@ -10,7 +10,7 @@ decomposed into components via a structure function). Every
 `dist_structure` object is a `dist`, so the base algebra inherits
 automatically.
 
-Contains (v0.5.0):
+Contains (v0.6.0):
 - Protocol: S3 generics + virtual base class `dist_structure` (inherits
   `dist`)
 - Topology defaults on `dist_structure` (phi, min_cuts, critical_states,

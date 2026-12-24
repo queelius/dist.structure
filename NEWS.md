@@ -1,4 +1,4 @@
-# dist.structure (development version)
+# dist.structure 0.6.0
 
 * The density and hazard of a 2-out-of-2 system were wrong in `exp_kofn()` and
   `wei_kofn()`: for rates 1 and 2 the density integrated to 1.25. Every other
@@ -13,10 +13,14 @@
   Values with a system failure probability below about 1e-12 should be
   recomputed.
 * `mean()`, `vcov()`, `density()`, `hazard()` and `expectation()` now work for
-  every system, as documented. They stopped with an error unless the class had
-  its own closed form. New `sup()` and `inv_cdf()` methods support them.
-* `surv()` of `exp_parallel()` no longer rounds to 0 once survival falls below
-  about 1e-16.
+  every `dist_structure`, as documented. They stopped with an error unless the
+  class had its own closed form. New `sup()` and `inv_cdf()` methods support
+  them. `cold_standby_dist()` is not a `dist_structure`: only its `mean()` works.
+* `mean()` and `vcov()` stop with an error when the mean or the variance is
+  infinite. `mean()` of a `cold_standby_dist()` used to return the average of a
+  sample when a component had an infinite mean and no `mean()` of its own.
+* `surv()` of `exp_parallel()` and `parallel_dist()` no longer rounds to 0 once
+  survival falls below about 1e-16.
 
 # dist.structure 0.5.1
 

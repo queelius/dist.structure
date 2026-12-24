@@ -17,8 +17,7 @@ Numeric scalar.
 \description{
 Computes \verb{sum_j E[T_j]} exactly when every component implements a
 \code{mean()} method. Falls back to a Monte Carlo estimate from the
-sampler when any component lacks an exact mean (e.g., a
-\code{dist_structure} component whose \code{mean} would route through
-\code{algebraic.dist::univariate_dist} and require \code{density} / \code{sup},
-which are not provided on \code{dist_structure} by default).
+sampler when \code{mean()} fails for any component. If the tail of a
+component shows that its mean is infinite, this is an error, because
+the average of a sample would still be a finite number.
 }

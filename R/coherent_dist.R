@@ -182,12 +182,12 @@ min_paths.parallel_dist <- function(x) as.list(seq_len(x$m))
 #' @export
 surv.parallel_dist <- function(x, ...) {
   m <- ncomponents(x)
-  comp_cdf_fns <- lapply(seq_len(m), function(j) {
-    algebraic.dist::cdf(component(x, j))
-  })
+  comp_surv_fns <- lapply(seq_len(m), function(j) component_survival(component(x, j)))
   function(t, ...) {
     vapply(t, function(ti) {
-      1 - prod(vapply(comp_cdf_fns, function(F_j) F_j(ti), numeric(1L)))
+      # 1 - prod(cdf), kept accurate when every cdf is close to 1.
+      S <- vapply(comp_surv_fns, function(S_j) S_j(ti), numeric(1L))
+      -expm1(sum(log1p(-S)))
     }, numeric(1L))
   }
 }

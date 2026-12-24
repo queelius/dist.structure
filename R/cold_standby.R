@@ -105,10 +105,9 @@ sampler.cold_standby_dist <- function(x, ...) {
 #'
 #' Computes `sum_j E[T_j]` exactly when every component implements a
 #' `mean()` method. Falls back to a Monte Carlo estimate from the
-#' sampler when any component lacks an exact mean (e.g., a
-#' `dist_structure` component whose `mean` would route through
-#' `algebraic.dist::univariate_dist` and require `density` / `sup`,
-#' which are not provided on `dist_structure` by default).
+#' sampler when `mean()` fails for any component. If the tail of a
+#' component shows that its mean is infinite, this is an error, because
+#' the average of a sample would still be a finite number.
 #'
 #' @param x A `cold_standby_dist` object.
 #' @param ... Passed to the Monte Carlo fallback as `mc` (default 1e5).
@@ -125,7 +124,14 @@ mean.cold_standby_dist <- function(x, ...) {
   if (!is.null(exact) && !is.na(exact)) return(exact)
   args <- list(...)
   mc <- if ("mc" %in% names(args)) args$mc else 1e5L
-  mean(sampler.cold_standby_dist(x)(mc))
+  lifetimes <- sampler.cold_standby_dist(x)(mc)
+  # The sum has the tail of its heaviest component.
+  spread <- stats::quantile(lifetimes, 0.999, names = FALSE)
+  for (d in x$components) {
+    S <- tryCatch(component_survival(d), error = function(e) NULL)
+    if (!is.null(S)) stop_if_infinite(tail_index(S, spread), 1)
+  }
+  mean(lifetimes)
 }
 
 

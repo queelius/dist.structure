@@ -1,6 +1,6 @@
 Package: dist.structure
 Title: Structured Random Variables for Reliability System Distributions
-Version: 0.5.1
+Version: 0.6.0
 Authors@R: person("Alexander", "Towell",
     email = "lex@metafunctor.com",
     role = c("aut", "cre"),
@@ -28,7 +28,7 @@ RoxygenNote: 7.3.3
 Depends:
     R (>= 4.1.0)
 Imports:
-    algebraic.dist,
+    algebraic.dist (>= 1.1.0),
     stats,
     utils
 Suggests:
