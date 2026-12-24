@@ -10,14 +10,14 @@ decomposed into components via a structure function). Every
 `dist_structure` object is a `dist`, so the base algebra inherits
 automatically.
 
-Contains (v0.5.0):
+Contains (v0.6.0):
 - Protocol: S3 generics + virtual base class `dist_structure` (inherits
   `dist`)
 - Topology defaults on `dist_structure` (phi, min_cuts, critical_states,
   reliability, dual, is_coherent, structural_importance, system_lifetime,
   system_censoring)
-- Dist defaults on `dist_structure` (sampler, surv, cdf via component +
-  topology composition)
+- Dist defaults on `dist_structure` (sampler, surv, cdf, density via
+  component + topology composition; sup, inv_cdf, mean, vcov from those)
 - Reference implementations: `coherent_dist`, topology shortcuts
   (`series_dist`, `parallel_dist`, `kofn_dist`, `bridge_dist`,
   `consecutive_k_dist`), iid constructors (`min_iid`, `max_iid`,
@@ -103,8 +103,9 @@ Rscript -e 'testthat::test_file("tests/testthat/test-topology.R")'
   helpers (kofn_surv_probability, series_surv_product,
   make_component_samplers, sample_component_matrix, binary_grid,
   permutations, minimize_sets)
-- `R/dist-defaults.R`: `surv`, `cdf`, `sampler` defaults composing
-  component-level distributions through the topology
+- `R/dist-defaults.R`: `surv`, `cdf`, `sampler`, `density`, `sup`,
+  `inv_cdf`, `mean` and `vcov` defaults composing component-level
+  distributions through the topology
 - `R/dual.R`: default `dual` lazy wrapper and `dual_of_system` subclass
   methods
 - `R/coherent_dist.R`: general coherent system constructor plus topology

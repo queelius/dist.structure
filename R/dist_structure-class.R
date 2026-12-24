@@ -28,7 +28,7 @@
 #'
 #' @return
 #' This help topic documents the virtual base class together with the
-#' three distribution-algebra default methods that compose component
+#' distribution-algebra default methods that compose component
 #' distributions through the topology:
 #'
 #' - [surv.dist_structure()] returns a closure `function(t, ...)` that
@@ -39,6 +39,10 @@
 #' - [sampler.dist_structure()] returns a closure `function(n, ...)`
 #'   that draws `n` independent system lifetimes by sampling each
 #'   component and combining via [system_lifetime()].
+#' - `density()` and `inv_cdf()` return closures `function(t, log = FALSE, ...)`
+#'   and `function(p, ...)`.
+#' - `sup()` returns an `algebraic.dist::interval`.
+#' - `mean()` and `vcov()` return a number.
 #'
 #' Concrete subclasses override any of these for closed-form speed; see
 #' the closed-form specializations under the See Also entries.

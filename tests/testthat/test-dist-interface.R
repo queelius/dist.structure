@@ -84,3 +84,71 @@ test_that("surv consistent with reliability identity S_sys(t) = R(S(t))", {
     expect_equal(S_sys(ti), expected, tolerance = 1e-10)
   }
 })
+
+
+test_that("mean, variance, density and quantiles hold for a general topology in any unit", {
+  # The bridge lifetime is a mixture of order statistics of iid exponentials,
+  # weighted by its signature, which gives the exact moments.
+  signature <- c(0, 1/5, 3/5, 1/5, 0)
+  os_mean <- cumsum(1 / (5:1))
+  os_var <- cumsum(1 / (5:1)^2)
+  exact_mean <- sum(signature * os_mean)
+  exact_var <- sum(signature * (os_var + os_mean^2)) - exact_mean^2
+
+  for (unit in c(1e-6, 1, 1e6)) {
+    sys <- bridge_dist(iid_exp_components(5, rate = 1 / unit))
+    expect_equal(mean(sys) / unit, exact_mean, tolerance = 1e-6)
+    expect_equal(vcov(sys) / unit^2, exact_var, tolerance = 1e-6)
+
+    p <- c(0.01, 0.5, 0.99)
+    q <- algebraic.dist::inv_cdf(sys)(p)
+    expect_equal(algebraic.dist::cdf(sys)(q), p, tolerance = 1e-8)
+    expect_equal(stats::integrate(density(sys), q[1], q[3])$value, 0.98,
+                 tolerance = 1e-5)
+  }
+})
+
+
+test_that("moments and support follow components that are not lifetimes from zero", {
+  sys <- series_dist(list(algebraic.dist::normal(100, 1),
+                          algebraic.dist::normal(100, 1)))
+  expect_equal(mean(sys), 100 - 1 / sqrt(pi), tolerance = 1e-8)
+  expect_equal(vcov(sys), 1 - 1 / pi, tolerance = 1e-6)
+
+  bounded <- parallel_dist(list(algebraic.dist::uniform_dist(1, 2),
+                                algebraic.dist::uniform_dist(0, 3)))
+  s <- algebraic.dist::sup(bounded)
+  expect_equal(c(algebraic.dist::infimum(s), algebraic.dist::supremum(s)),
+               c(1, 3))
+})
+
+
+test_that("moments of heavy-tailed systems are exact when finite and an error when not", {
+  # k-th moment of the shorter-lived of n log-logistic components, scale 1
+  shortest <- function(shape, k, n) (k / shape) * beta(k / shape, n - k / shape)
+  longest <- function(shape, k) 2 * shortest(shape, k, 1) - shortest(shape, k, 2)
+  pair <- function(shape) list(loglogistic(shape), loglogistic(shape))
+  # The same parallel pair with and without its own surv() method
+  any_of <- function(shape) coherent_dist(min_paths = list(1L, 2L), components = pair(shape))
+
+  # In parallel the tail is that of one component, in series its square.
+  for (parallel in list(function(b) parallel_dist(pair(b)), any_of)) {
+    expect_equal(mean(parallel(1.01)), longest(1.01, 1), tolerance = 1e-6)
+    expect_equal(vcov(parallel(2.01)), longest(2.01, 2) - longest(2.01, 1)^2,
+                 tolerance = 1e-6)
+    for (shape in c(0.99, 1)) expect_error(mean(parallel(shape)))
+    for (shape in c(1.99, 2)) expect_error(vcov(parallel(shape)))
+  }
+  series <- function(b) series_dist(pair(b))
+  expect_equal(mean(series(0.505)), shortest(0.505, 1, 2), tolerance = 1e-6)
+  expect_equal(vcov(series(1.01)), shortest(1.01, 2, 2) - shortest(1.01, 1, 2)^2,
+               tolerance = 1e-6)
+  for (shape in c(0.495, 0.5)) expect_error(mean(series(shape)))
+  for (shape in c(0.99, 1)) expect_error(vcov(series(shape)))
+
+  # Light tails that vanish between two distances are not heavy
+  far_apart <- parallel_dist(list(algebraic.dist::exponential(1),
+                                  algebraic.dist::exponential(1e-3)))
+  expect_equal(vcov(far_apart), 2 + 2e6 - 2 / 1.001^2 - mean(far_apart)^2,
+               tolerance = 1e-6)
+})

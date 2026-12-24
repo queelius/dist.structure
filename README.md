@@ -12,7 +12,7 @@ parallel, k-out-of-n, bridge, consecutive-k, and arbitrary topologies
 via minimal path sets).
 
 Every `dist_structure` object is a `dist`, so the full distribution
-algebra (`mean`, `vcov`, `sampler`, `surv`, `cdf`) works automatically
+algebra (`mean`, `vcov`, `sampler`, `surv`, `cdf`, `density`) works automatically
 via default methods that compose component-level distributions through
 the topology. `dist.structure` adds structural queries (`phi`,
 `min_paths`, `min_cuts`, `system_signature`, `critical_states`, `dual`,
@@ -22,14 +22,20 @@ reliability, criticality, Vesely-Fussell), and compositional operations
 
 ## Installation
 
-From r-universe:
+From CRAN:
+
+```r
+install.packages("dist.structure")
+```
+
+The development version is on r-universe:
 
 ```r
 install.packages("dist.structure",
   repos = c("https://queelius.r-universe.dev", "https://cran.r-project.org"))
 ```
 
-From GitHub:
+Or on GitHub:
 
 ```r
 # install.packages("remotes")

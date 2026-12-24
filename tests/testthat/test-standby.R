@@ -115,3 +115,12 @@ test_that("criticality_importance validates j is in range", {
   expect_error(criticality_importance(sys, 4L, 0.5))
   expect_error(criticality_importance(sys, c(1L, 2L), 0.5))
 })
+
+
+test_that("mean of a standby system is an error when a component has no finite mean", {
+  # The component has no mean() of its own, so the mean is estimated by sampling
+  withr::local_seed(1)
+  expect_equal(mean(cold_standby_dist(list(loglogistic(4)))), pi / 4 / sin(pi / 4),
+               tolerance = 0.02)
+  expect_error(mean(cold_standby_dist(list(loglogistic(1)))))
+})

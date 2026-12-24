@@ -32,6 +32,16 @@ minimize_sets <- function(sets) {
 }
 
 
+# Survival function of a component. The discrete distributions in
+# algebraic.dist have a cdf() method but no surv() method.
+component_survival <- function(d) {
+  tryCatch(algebraic.dist::surv(d), error = function(e) {
+    F_d <- algebraic.dist::cdf(d)
+    function(t, ...) 1 - F_d(t, ...)
+  })
+}
+
+
 # Aggregate survival for a k-of-m system given the per-component survival
 # probabilities at a single time point. Computes P(at least k of m
 # components are alive), summing over all subsets A with |A| >= k of
@@ -75,8 +85,11 @@ kofn_density_value <- function(comp_dens, comp_surv, k) {
     } else if (k - 1L > length(others)) {
       p_crit <- 0
     } else {
-      subsets <- utils::combn(others, k - 1L, simplify = FALSE)
-      for (B in subsets) {
+      # Choose positions, not values: combn() reads a single number n as 1:n,
+      # which is wrong when only one other component remains (m = 2).
+      subsets <- utils::combn(length(others), k - 1L, simplify = FALSE)
+      for (picked in subsets) {
+        B <- others[picked]
         alive_term <- if (length(B) == 0L) 1 else prod(comp_surv[B])
         dead_idx <- setdiff(others, B)
         dead_term <- if (length(dead_idx) == 0L) 1 else prod(comp_fail[dead_idx])
@@ -137,6 +150,19 @@ binary_grid <- function(n) {
   grid <- as.matrix(grid)
   colnames(grid) <- NULL
   grid
+}
+
+
+# Probability of each row of a 0/1 state matrix when column j is 1 with
+# probability `up[j]` and 0 with probability `down[j]`, independently.
+# `down` is passed separately because `1 - up` has no digits left once a
+# component is nearly certain to work.
+state_probabilities <- function(states, up, down) {
+  probs <- rep(1, nrow(states))
+  for (j in seq_len(ncol(states))) {
+    probs <- probs * ifelse(states[, j] == 1L, up[j], down[j])
+  }
+  probs
 }
 
 

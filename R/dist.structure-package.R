@@ -34,9 +34,9 @@
 #'
 #' @section Distribution queries (default methods via component composition):
 #'
-#' [surv()], [cdf()], [sampler()]. Further base dist methods (`mean`,
-#' `vcov`, `expectation`) inherit from `univariate_dist` via numerical
-#' integration of `surv`. Implementors override any default for speed.
+#' `surv`, `cdf`, `sampler`, `density`, `inv_cdf`, `sup`, `mean` and `vcov`;
+#' see [dist_structure]. `hazard` and `expectation` follow from these through
+#' the `algebraic.dist` defaults. Implementors override any default for speed.
 #'
 #' @section Reference implementations:
 #'

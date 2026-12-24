@@ -27,12 +27,24 @@ birnbaum_importance.dist_structure <- function(x, j, p) {
 }
 
 
-# Helper: component survivals at time t, as a length-m numeric vector.
-component_survivals_at <- function(x, t) {
-  m <- ncomponents(x)
-  vapply(seq_len(m), function(k) {
-    algebraic.dist::surv(component(x, k))(t)
-  }, numeric(1L))
+# Helper: survival S and failure probability F of every component at time t.
+# F comes from each component's own cdf, because 1 - S rounds to 0 for a very
+# reliable component.
+component_state_at <- function(x, t) {
+  components <- lapply(seq_len(ncomponents(x)), function(j) component(x, j))
+  list(
+    S = vapply(components, function(d) algebraic.dist::surv(d)(t), numeric(1L)),
+    F = vapply(components, function(d) algebraic.dist::cdf(d)(t), numeric(1L))
+  )
+}
+
+
+# Helper: probability that the system has failed, as a sum over the failed
+# states. 1 - reliability(x, S) would round to 0 for a very reliable system.
+system_failure_probability <- function(x, S, F) {
+  states <- binary_grid(ncomponents(x))
+  failed <- apply(states, 1L, function(s) phi(x, s)) == 0L
+  sum(state_probabilities(states[failed, , drop = FALSE], S, F))
 }
 
 
@@ -41,12 +53,14 @@ component_survivals_at <- function(x, t) {
 criticality_importance.dist_structure <- function(x, j, t) {
   m <- ncomponents(x)
   stopifnot(j >= 1L, j <= m, length(j) == 1L)
-  S <- component_survivals_at(x, t)
-  F_j <- 1 - S[j]
-  F_sys <- 1 - reliability(x, S)
+  at_t <- component_state_at(x, t)
+  F_sys <- system_failure_probability(x, at_t$S, at_t$F)
   if (F_sys == 0) return(0)
-  ib <- birnbaum_importance(x, j, S)
-  as.numeric(ib * F_j / F_sys)
+  # Probability that j is critical: the Birnbaum importance, summed directly
+  # because the difference of two reliabilities near 1 rounds to 0.
+  p_critical <- sum(state_probabilities(critical_states(x, j),
+                                        at_t$S[-j], at_t$F[-j]))
+  p_critical * at_t$F[j] / F_sys
 }
 
 
@@ -58,9 +72,9 @@ vesely_fussell_importance.dist_structure <- function(x, j, t) {
   cuts <- min_cuts(x)
   cuts_j <- Filter(function(K) j %in% K, cuts)
   if (length(cuts_j) == 0L) return(0)
-  S <- component_survivals_at(x, t)
-  F_vec <- 1 - S
-  F_sys <- 1 - reliability(x, S)
+  at_t <- component_state_at(x, t)
+  F_vec <- at_t$F
+  F_sys <- system_failure_probability(x, at_t$S, at_t$F)
   if (F_sys == 0) return(0)
   # Inclusion-exclusion: P(union of events "cut K_l is fully failed")
   # where each event's probability under independence is prod_{i in K_l} F_i.
